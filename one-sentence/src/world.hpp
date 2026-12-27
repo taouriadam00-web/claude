@@ -97,7 +97,7 @@ inline void drawHero(View& v, const Hero& h, V3 col = CLAY) {
 }
 // The trail is the cursor extruded along its own path; it narrows with age instead of fading.
 template <class FN> void drawTrail(View& v, FN pos, double t, double t0, float life, float w, float h, int steps, V3 up0 = {0, 1, 0}, float gap = 0, float n0 = 3, float n1 = 15, float bias = 1) {
-  V3 P0, S0, U0; bool have = false;
+  V3 P0, S0, U0; bool have = false; gap = min(gap, .35f * w / max(.01f, len(pos(t) - pos(t - .5)) * 2)); // never let go of the cursor
   for (int i = 0; i <= steps; i++) {
     double q = t - gap - life * powf(float(i) / steps, bias); if (q < t0) q = t0; V3 p = pos(q), d = norm(pos(q + .2) - pos(q - .2)); V3 s = cross(d, up0); if (len(s) < .05f) s = {1, 0, 0}; s = norm(s); V3 u = norm(cross(s, d)); float age = clamp(float((t - q) / life)); float k = powf(1 - age, .8f) * smooth(n0, n1, len(p - v.cam.p)); s = s * (w * k); u = u * (h * k);
     if (have) { // each face is a tapering strip: two parallelograms, one held to either edge, cover it exactly, so the silhouette never steps
