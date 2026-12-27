@@ -130,6 +130,7 @@ for i, f in enumerate(L['typing']):
     c = T['sentence'][i]; v = .42 + .16 * R.random(); add('dry', f, key(v * (1.25 if c == ' ' else 1.35 if c == '.' else 1), (.72 if c == ' ' else .92 + .25 * R.random())), 1, -.65 + 1.3 * i / 45, .22)
 for i, f in enumerate((288, 336, 384, 408)): add('dry', f, heart, .30 + .06 * i, 0, .15)
 und = pad(['D2', 'A2', 'D3'], 2.6, .22, 1.6, .5, (300, 500, 900)); add('music', C['prompt'] + 24, und, 1, 0, .5)
+add('drums', C['card'], boom(.8, 1.3, 120, 34), 1, 0, .3); add('fx', C['card'], braam(['D1', 'D2', 'A2'], .55, .55, 2200, .4), 1, 0, .35); add('fx', C['card'], metal(.22, 1.0, 130, .9), 1, 0, .4)  # the words land
 add('fx', C['key_cut'], whoosh(.36, .35, 120, 2200, .8), 1, 0, .3); add('fx', C['key_cut'], braam(['D1', 'D2'], .5, .35, 700), 1, 0, .4); add('fx', C['key_hit'] - 26, riser(26 / 60, .35, 90, 260, 200, 4000), 1)
 hit = np.concatenate([key(2.2, .42), np.zeros(9000)]); add('dry', C['key_hit'], hit, 1, 0, .8); add('dry', C['key_hit'], kick(1.1, .42, 210, 40), 1, 0, .35); add('fx', C['key_hit'], metal(.38, .9, 120, .7), 1, 0, .7); add('drums', C['key_hit'], boom(.8, .9, 120, 36), 1, 0, .5)
 suck = reverse(np.concatenate([boom(.9, .42, 140, 60), ])); add('fx', C['launch'] - len(suck) / SPF, suck, .55); add('fx', C['coil'], whoosh(.26, .8, 300, 9000, .97), 1, 0, 0)
@@ -200,6 +201,8 @@ FAIL = C['fail']  # third gate: the band stops dead
 add('dry', FAIL, braam(['Eb2', 'D2', 'A2', 'Bb3'], .9, .95, 1700, -1.), 1, 0, .5); add('dry', FAIL, alarm(233, .32, .5), 1, 0, .4); add('dry', FAIL, boom(.9, .8, 90, 38), 1, 0, .4)
 add('dry', FAIL + 24, heart, .5, 0, .2); add('dry', C['correct'] - 24, whoosh(.40, .9, 200, 9000, .96), 1); add('dry', C['correct'] - 9, whoosh(.16, .6, 900, 9000, .9), 1)
 K = C['correct']; add('fx', K, metal(.8, 1.2, 520, 1.1), 1, 0, .6); add('drums', K, boom(1.3, 1.8, 150, 28), 1, 0, .4); add('fx', K, smash(.6, .5, 60, 1200, 9000), 1, 0, .3)
+add('fx', C['shock'] - 24, whoosh(.40, .9, 160, 9000, .96), 1); add('fx', C['npm_test'] - 16, whoosh(.27, .8, 200, 6000, .95), 1)  # through the gap, through the sign
+add('music', C['daylight'], choir(['G3', 'B3', 'D4', 'A4'], 1.0, 1.0, .01, .5), 1, 0, .5); add('drums', C['daylight'], boom(.7, 1.1, 130, 36), 1, 0, .3); add('fx', C['daylight'], metal(.25, 1.6, 784, .9), 1, 0, .7)  # the sky turns
 sweep = L['sweep']; mel = ['D5', 'G5', 'B5', 'D6', 'E6', 'A6', 'C#6', 'E6', 'A6', 'C#7', 'D7']  # the tests write the melody
 harm = {0: ['G2', 'D3', 'B3', 'D4'], 2: ['A2', 'E3', 'C#4', 'E4'], 6: ['A2', 'E3', 'G4', 'C#5'], 10: ['D3', 'A3', 'F#4', 'A4', 'D5']}
 for i, f in enumerate(sweep):
@@ -220,7 +223,7 @@ for f, nn in ((1656, 'D2'), (1680, 'D2'), (1704, 'F#2'), (1728, 'B1'), (1752, 'B
 for f in range(1728, 1920, 48): add('drums', f + 24, snare(.38), 1, 0, .3)
 arp = ['D5', 'A5', 'F#5', 'A5', 'E5', 'A5', 'F#5', 'D6']
 for i, f in enumerate(range(1656, 1916, 12)): add('music', f, felt(hz(arp[i % 8]), .20, .7), 1, .5 * (-1) ** i, .5)
-for k, nn in (('diff_minus', 'F#5'), ('diff_plus', 'A5'), ('pr', 'B5'), ('checks', 'D6'), ('terminal', 'F#5'), ('desktop', 'A5'), ('phone', 'B5'), ('web', 'E6')): add('fx', C[k], bell(hz(nn), .42, .9), 1, 0, .5); add('fx', C[k], key(1.1, .7), 1, 0, .25); add('drums', C[k], taiko(88, .55, .35), 1, 0, .2); add('fx', C[k] - 5, whoosh(.16, .22, 500, 7000, .7), 1)
+for k, nn in (('diff_minus', 'F#5'), ('diff_plus', 'A5'), ('terminal', 'B5'), ('fixed_both', 'A5'), ('checks', 'D6'), ('pr', 'F#5'), ('desktop', 'A5'), ('phone', 'B5'), ('web', 'E6')): add('fx', C[k], bell(hz(nn), .42, .9), 1, 0, .5); add('fx', C[k], key(1.1, .7), 1, 0, .25); add('drums', C[k], taiko(88, .55, .35), 1, 0, .2); add('fx', C[k] - 5, whoosh(.16, .22, 500, 7000, .7), 1)
 add('fx', C['diff_minus'], stab(['B2', 'F#3'], .5, .1, 1800), 1, 0, .2)
 
 # ================================================================ 8. YOUR CALL
@@ -267,7 +270,7 @@ mix = filt(mix, 'highpass', 24); mid = mix.mean(0); side = (mix[0] - mix[1]) / 2
 def follow(x, a, r): return uniform_filter1d(maximum_filter1d(np.abs(x).max(0), int(a * SR)), int(r * SR))
 mix = mix.astype(np.float64); lv = np.sqrt(np.maximum(uniform_filter1d((mix ** 2).mean(0), int(.05 * SR)), 0)) + 1e-6; thr = .16; g = np.minimum(1, (lv / thr) ** (-1 / 3)); g = uniform_filter1d(g, int(.08 * SR)); mix *= g
 # the ride: section levels in dB, drawn by hand against the picture
-ride = [(0, -5), (23, -6), (24, -3.5), (47, -6), (48, -6), (71, -7.5), (95, -5.5), (96, -5), (190, -2.5), (263, 1), (264, 0), (288, -1), (430, -1), (456, 0), (479, -2), (480, -.9), (560, -1.2), (576, 1), (640, 0), (767, -1.0), (768, -3.2), (863, -2.4), (864, -1.2), (959, -.6), (960, .6), (983, .4), (984, -1.0), (1008, .4), (1055, 2.0), (1056, -5.5), (1151, -6), (1152, -2), (1200, -4), (1247, -2), (1248, 3.4), (1290, 1.6), (1296, 3.2), (1330, 1.6), (1440, 1.0), (1441, -1), (1487, -2), (1488, 2.0), (1607, 1.6), (1608, 3.2), (1640, 1.5), (1728, -2.0), (1900, -2.6), (1920, -4), (2012, -4), (2013, -8.0), (2100, -6), (2112, -3), (2136, -1), (2300, -2.5), (2370, -5), (2376, -4.5), (2400, -5)]
+ride = [(0, -5), (23, -6), (24, -3.5), (47, -6), (48, -6), (71, -7.5), (95, -5.5), (96, -5), (190, -2.5), (263, 1), (264, 0), (288, -1), (430, -1), (456, 0), (479, -2), (480, -.9), (560, -1.2), (576, 1), (640, 0), (767, -1.0), (768, -4.0), (863, -3.2), (864, -2.0), (959, -1.6), (960, -.6), (983, -.8), (984, -2.0), (1008, -.8), (1055, .8), (1056, -5.5), (1151, -6), (1152, -2), (1200, -4), (1247, -2), (1248, 3.4), (1290, 1.6), (1296, 3.2), (1330, 1.6), (1440, 1.0), (1441, -1), (1487, -2), (1488, 2.0), (1607, 1.6), (1608, 3.2), (1640, 1.5), (1728, -2.0), (1900, -2.6), (1920, -4), (2012, -4), (2013, -8.0), (2100, -6), (2112, -3), (2136, -1), (2300, -2.5), (2370, -5), (2376, -4.5), (2400, -5)]
 mix *= 10 ** (np.interp(np.arange(N) / SPF, [a for a, _ in ride], [b for _, b in ride]) / 20)
 mix[:, CUT * SPF:C['prompt'] * SPF] = 0  # dead silence means zeros
 fade = np.ones(N); k = int(.10 * SR); fade[-k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2; mix *= fade

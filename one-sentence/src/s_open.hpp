@@ -38,8 +38,10 @@ inline void sceneBreak(SCENE) {
 }
 
 // ------------------------------------------------------------------ section 2
-constexpr float PY = 1500, PX = -30, PZ = 1150, PK = .04f; // the prompt is a ceiling above the city: 1 px = .04 units
-constexpr float TX = 154, TY = 392, CH = 35;
+constexpr float PY = 640, PX = -30, PZ = 1480, PK = .04f; // the prompt is a ceiling over the edge of the city: 1 px = .04 units
+constexpr float TX = 160, SW = 1560; // left edge and width of everything set in the prompt
+constexpr float TY = 276, TL = 150, CH = 65; constexpr int WRAP = 22; // the request wraps after the first full stop: two lines, as wide as the words under it
+struct XY { float x, y; }; inline XY chAt(int i) { return i < WRAP ? XY{TX + i * CH, TY} : XY{TX + (i - WRAP) * CH, TY + TL}; }
 inline V3 pt2w(float x, float y, float up = 0) { return {PX + (x - 960) * PK, PY + up, PZ + (y - 540) * PK}; }
 inline Cam promptCam(double t) { Cam c = Cam::ypr({PX, PY + 1483.7f * PK, PZ}, 0, -PI / 2, 0, 40); c.r = {1, 0, 0}; c.u = {0, 0, -1}; c.f = {0, -1, 0}; float p = float(t - 288); c.p.y -= p * .012f; return c; }
 struct Tile { V3 off; float rx, rz; bool gone; };
@@ -49,17 +51,16 @@ inline Tile shatter(V3 p, double t, V3 hit) { // everything on the ceiling break
 }
 inline void drawPrompt(View& v, double t, V3 hit, bool showHero) {
   bool brk = t >= T::launch; int typed = 0; for (int f : T::L_typing) if (t >= f) typed++; string s(T::sentence); UI u{v, pt2w(0, 0), {1, 0, 0}, {0, 0, 1}, PK};
-  float sz = CH / .6f, caret = TX + typed * CH; bool vis = t >= T::prompt;
-  if (!brk) { if (vis) { u.mono(TX - 64, TY, sz, ">", CREAM, .45f, true); if (t < T::coil) u.mono(TX, TY, sz, s.substr(0, typed), CREAM); else for (int i = 0; i < typed; i++) { float j = .5f + 1.4f * kick(t - T::coil, .30f); UI w = u; w.O = w.O + V3{(hash1(i, 41) - .5f) * .30f * j, 0, (hash1(i, 42) - .5f) * .62f * j}; w.mono(TX + i * CH, TY, sz, s.substr(i, 1), CREAM); } } }
-  else for (int i = 0; i < int(s.size()); i++) { V3 p = pt2w(TX + i * CH + 17, TY - 20); Tile q = shatter(p, t, hit); UI w = u; w.O = w.O + q.off; w.mono(TX + i * CH, TY, sz, s.substr(i, 1), CREAM); }
-  static float size1 = sansWidth(F().disp, "ONE SENTENCE.", 1); float S = 46 * CH / size1, base = 806; float lx = TX + typed * CH + 20; if (typed >= int(s.size())) lx = 5000; v.env.revealX = typed ? pt2w(lx, 0).x : -1e5f; v.env.revealS = 90 * PK; v.env.revealLo = 0; if (lx > 4000) v.env.revealX = 1e6f;
+  float sz = CH / .6f; XY caret = chAt(typed); bool vis = t >= T::prompt;
+  if (!brk) { if (vis) { u.mono(TX - CH * 1.32f, TY, sz, ">", CREAM, .45f, true); if (t < T::card) { u.mono(TX, TY, sz, s.substr(0, min(typed, WRAP)), CREAM, 1, true); if (typed > WRAP) u.mono(TX, TY + TL, sz, s.substr(WRAP, typed - WRAP), CREAM, 1, true); } else for (int i = 0; i < typed; i++) { float j = t < T::coil ? .8f * kick(t - T::card, .34f) : .9f + 2.4f * kick(t - T::coil, .30f); XY c = chAt(i); UI w = u; w.O = w.O + V3{(hash1(i, 41) - .5f) * .30f * j, 0, (hash1(i, 42) - .5f) * .62f * j}; w.mono(c.x, c.y, sz, s.substr(i, 1), CREAM, 1, true); } } }
+  else for (int i = 0; i < int(s.size()); i++) { XY c = chAt(i); V3 p = pt2w(c.x + CH * .5f, c.y - 38); Tile q = shatter(p, t, hit); UI w = u; w.O = w.O + q.off; w.mono(c.x, c.y, sz, s.substr(i, 1), CREAM, 1, true); }
+  auto hero = [&] { if (!showHero || !vis) return;
+    Hero h; h.size = 2.5f; float cx = caret.x + CH * .5f, cy = caret.y - 38; double lastKey = T::prompt; for (int f : T::L_typing) if (t >= f) lastKey = f; bool on = t < T::L_typing[0] ? t < 296 || true : (t - lastKey < 16 || t >= T::coil - 10 || int((t - lastKey) / 11) % 2 == 0); float tap = (kick(t - lastKey, .5f) + 1.6f * kick(t - T::card, .3f)) * (typed ? 1 : 0); h.squash = .10f * tap;
+    float co = t >= T::coil ? 1 - .22f * kick(t - T::coil, .5f) * cosf(float(t - T::coil) * 1.3f) : 0; h.squash += .52f * co; h.roll = -.0f; h.p = pt2w(cx + 2.5f * co * sinf(float(t) * 2.4f), cy + 46 * co, 1.0f); if (on) drawHero(v, h); };
+  static float size1 = sansWidth(F().disp, "ONE SENTENCE.", 1); float S = SW / size1, base = 842; float slam = kick(t - T::card, .42f); if (t < T::card) return hero();
   auto g = glyphs("ONE SENTENCE."); vector<float> gx; float x = 0; for (size_t i = 0; i < g.size(); i++) { gx.push_back((x + F().disp.g[g[i]].adv * .5f) * S); x += F().disp.g[g[i]].adv + (i + 1 < g.size() ? F().disp.kern[g[i] * F().disp.n + g[i + 1]] : 0); }
-  extrude(v, "ONE SENTENCE.", false, pt2w(TX, base, 2.2f), {1, 0, 0}, {0, 0, -1}, S * PK, 1.5f, CREAM, CREAM * .17f, [&](int i) { LetterFx f; float q = v.env.revealX < 1e5f ? smooth(v.env.revealX, v.env.revealX - v.env.revealS, pt2w(TX + gx[i], 0).x) : 1; f.face = q; if (typed == 0) f.hide = true; if (!brk && t >= T::coil) { float j = .45f + 1.5f * kick(t - T::coil, .30f); f.off = {(hash1(i, 43) - .5f) * .5f * j, 0, (hash1(i, 44) - .5f) * 1.5f * j}; } if (brk) f.off = shatter(pt2w(TX + gx[i], base - S * .35f), t, hit).off * 1.25f; return f; });
-  if (v.env.revealX < 1e5f) for (auto& p : v.op) if (p.mat == CUT) p.col = CREAM; // the CUT shader applies the raking light itself
-  if (showHero && vis) {
-    Hero h; h.size = 1.42f; float cx = caret + CH * .5f, cy = TY - 20; double lastKey = T::prompt; for (int f : T::L_typing) if (t >= f) lastKey = f; bool on = t < T::L_typing[0] ? t < 296 || true : (t - lastKey < 16 || t >= T::coil - 10 || int((t - lastKey) / 11) % 2 == 0); float tap = kick(t - lastKey, .5f) * (typed ? 1 : 0); h.squash = .10f * tap;
-    float co = t >= T::coil ? 1 - .22f * kick(t - T::coil, .5f) * cosf(float(t - T::coil) * 1.3f) : 0; h.squash += .52f * co; h.roll = -.0f; h.p = pt2w(cx + 1.5f * co * sinf(float(t) * 2.4f), cy + 26 * co, 1.0f); if (on) drawHero(v, h);
-  }
+  extrude(v, "ONE SENTENCE.", false, pt2w(TX, base, 2.2f), {1, 0, 0}, {0, 0, -1}, S * PK, 1.5f, CREAM, CREAM * .17f, [&](int i) { LetterFx f; if (!brk && t < T::coil) f.off = V3{0, 9 * slam * cosf(float(t - T::card) * .5f), 0} + V3{(hash1(i, 45) - .5f) * .5f * slam, 0, (hash1(i, 46) - .5f) * 1.4f * slam}; if (!brk && t >= T::coil) { float j = .45f + 1.5f * kick(t - T::coil, .30f); f.off = {(hash1(i, 43) - .5f) * .5f * j, 0, (hash1(i, 44) - .5f) * 1.5f * j}; } if (brk) f.off = shatter(pt2w(TX + gx[i], base - S * .35f), t, hit).off * 1.25f; return f; });
+  hero();
 }
 inline void enterKey(SCENE) {
   float press = t < T::key_hit ? inPow(seg(t, T::key_hit - 7, T::key_hit), 2.6f) : 1; if (t >= T::key_hit) press = 1 - .06f * (spring(t - T::key_hit, .11f, .25f)); float dy = -11 * press - 90 * inPow(seg(t, T::key_hit + 5, T::coil), 2.2f);
@@ -75,20 +76,22 @@ inline void sceneSentence(SCENE) {
 }
 
 // ------------------------------------------------------------------ section 3: one unbroken move
-static const V3 HIT = pt2w(TX + 46 * CH + CH * .5f, TY - 20);
+static const V3 HIT = pt2w(chAt(46).x + CH * .5f, chAt(46).y - 38);
 inline const Path& divePath() {
-  static Path p{{{480, HIT + V3{0, 1, 0}}, {486, HIT + V3{0, -50, 0}}, {502, {-4, 1130, 1150}}, {518, {-46, 720, 1152}}, {534, {-22, 395, 1138}}, {549, {-40, 170, 1128}}, {562, {-33, 66, 1112}}, {574, {-34, 20, 1078}}, {600, {-26, 12, 925}}, {612, {-30, 34, 848}}, {625, {-33, 82, 762}}, {637, {-31, 52, 680}}, {648, {-30, 14, 605}}, {660, {-45, 8, 524}}, {674, {-13, 7, 431}}, {686, {-24, 11, 352}}, {696, {-30, 14, 285}}, {708, {-26, 17, 208}}, {720, {2, 24, 158}}, {736, {92, 50, 154}}, {752, {150, 170, 150}}, {768, {168, 330, 128}}}}; return p;
+  static Path p{{{480, HIT + V3{0, 1, 0}}, {486, HIT + V3{0, -36, -6}}, {498, {-8, PY - 76, 1432}}, {512, {-20, PY - 112, 1374}}, {524, {-30, PY - 196, 1318}}, {536, {-34, 318, 1258}}, {548, {-35, 176, 1192}}, {560, {-34, 70, 1130}}, {574, {-34, 20, 1068}}, {600, {-26, 12, 925}}, {612, {-30, 34, 848}}, {625, {-33, 82, 762}}, {637, {-31, 52, 680}}, {648, {-30, 14, 605}}, {660, {-45, 8, 524}}, {674, {-13, 7, 431}}, {686, {-24, 11, 352}}, {696, {-30, 14, 285}}, {708, {-26, 17, 208}}, {720, {2, 24, 158}}, {736, {92, 50, 154}}, {752, {150, 170, 150}}, {768, {168, 330, 128}}}}; return p;
 }
 inline V3 hero3(double t) { return divePath().at(t); }
 inline Cam diveCam(double t) {
   // chase: sit a fixed distance back along the cursor's own path
   float D = mix(34, 30, smooth(560, 600, t)); D = mix(D, 46, smooth(728, 768, t)); V3 h = hero3(t); double a = t - 40, b = t; for (int i = 0; i < 24; i++) { double m = (a + b) / 2; if (len(hero3(m) - h) > D) a = m; else b = m; } V3 p = hero3(b); V3 at = hero3(t + 2.5) ;
   float lev = smooth(558, 582, t) * (1 - smooth(726, 746, t)); p += V3{0, 5.5f * lev, 0}; p += V3{4.5f * sinf(float(t - 576) * .045f) * lev, 0, 0};
-  float vert = smooth(500, 512, t) * (1 - smooth(556, 576, t)); p += V3{-9, 0, 13} * vert; at += V3{3, 0, -4} * vert;
+  { // out over the skyline first, the horizon held; then the plunge, and level again on the street
+    static Path off{{{480, {0, 30, 12}}, {490, {0, 22, 34}}, {500, {3, 14, 42}}, {513, {5, 13, 40}}, {524, {4, 27, 33}}, {536, {-3, 37, 20}}, {548, {-4, 34, 22}}, {560, {-2, 21, 29}}, {574, {0, 8, 30}}}}, look{{{480, {0, -40, -3}}, {490, {0, -22, -46}}, {500, {0, -7, -60}}, {513, {0, -12, -56}}, {524, {0, -32, -32}}, {536, {0, -32, -13}}, {548, {0, -27, -22}}, {560, {0, -12, -36}}, {574, {0, -2, -44}}}};
+    float w = 1 - smooth(557, 576, t); p = mix(p, h + off.at(t), w); at = mix(at, h + look.at(t), w); }
   { float k = smooth(70, 330, h.y) * (t > 700); float k2 = smooth(724, 740, t); V3 side = h + mix(V3{-24, -4, 5}, V3{-20, 15, 84}, k); p = mix(p, side, k2); at = mix(at, h + V3{0, 0, 0}, k2); }
-  if (t < 500) { Cam s = promptCam(480); float k = smooth(480, 500, t); V3 q = s.p; V3 thru = HIT + V3{-1.0f, PY + 59.3f - HIT.y, .6f}; float w = whip(seg(t, 480, 493), .30f, 1.5f); q = mix(s.p, thru, w); q.y = mix(s.p.y, PY - 40, inPow(seg(t, 481, 500), 1.9f)); p = mix(q, p, k * k); at = mix(q + V3{0, -40, 0}, at, k); }
+  if (t < 497) { Cam s = promptCam(480); float k = smooth(481, 497, t); V3 q = s.p; V3 thru = HIT + V3{-1.0f, PY + 59.3f - HIT.y, .6f}; float w = whip(seg(t, 480, 493), .30f, 1.5f); q = mix(s.p, thru, w); q.y = mix(s.p.y, PY - 40, inPow(seg(t, 481, 500), 1.9f)); p = mix(q, p, k * k); at = mix(q + V3{0, -40, 0}, at, k); }
   V3 f = norm(at - p); float dn = smooth(-.55f, -.95f, f.y); V3 up = norm(mix(V3{0, 1, 0}, V3{0, 0, -1}, dn)); if (f.y > .3f) up = norm(up - V3{f.x, 0, f.z} * smooth(.3f, 1, f.y)); Cam c; c.p = p; c.f = f; c.r = norm(cross(f, up)); c.u = cross(c.r, f); float fov = mix(40, 74, smooth(482, 520, t)); fov = mix(fov, 80, smooth(576, 600, t)); fov = mix(fov, 66, smooth(730, 768, t)); c.foc = .5f / tanf(fov * PI / 360);
-  { float spin = -1.25f * smooth(486, 534, t) * (1 - smooth(540, 576, t)); c.r = rotAxis(c.r, c.f, spin); c.u = cross(c.r, c.f); }
+  { float spin = .30f * smooth(510, 534, t) * (1 - smooth(546, 578, t)); c.r = rotAxis(c.r, c.f, spin); c.u = cross(c.r, c.f); }
   V3 lat = divePath().vel(t + 4) - divePath().vel(t - 4); float roll = clamp(dot(lat, c.r) * -.055f, -.6f, .6f) * smooth(560, 600, t); float sh = 0; for (int g : T::L_gates) sh += kick(t - g, .16f); sh += .9f * kick(t - T::launch, .10f) + 1.1f * kick(t - T::pullout, .13f) + .10f; c.shake(.016f * sh * vnoise(t * .42f, 11), .020f * sh * vnoise(t * .42f, 12), roll + .02f * sh * vnoise(t * .35f, 13)); return c;
 }
 inline float brokenRed(int, const Bld&) { return 0; } // red is only ever the failure itself
@@ -106,11 +109,11 @@ inline void gate(View& v, Renderer& R, double t, int hitF, float z, const char* 
 }
 inline void darkCity(View& v, double t, float ink = 1) { v.env.t = t; v.env.traffic = 1; v.env.gutter = .16f; City::ground(v, hex(0x0E0D0B)); (void)ink; }
 inline void sceneDive(SCENE) {
-  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = mix(50, 1700, smooth(150, 900, alt)); v.env.fog1 = mix(820, 3400, smooth(150, 900, alt)); v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = mix(1.9f, t > 700 ? 3.0f : 3.4f, smooth(80, 260, alt)); if (t < 590) for (int i = 0; i < 9; i++) v.env.lights.push_back({{-30, 26, 1090.f - 34 * i}, 80, .8f * smooth(498, 530, t) * (1 - smooth(572, 590, t))}); if (t > 700) { float k = smooth(60, 260, alt); v.env.fog0 = mix(v.env.fog0, 420, k); v.env.fog1 = mix(v.env.fog1, 4600, k); } darkCity(v, t);
+  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = 50; v.env.fog1 = 820; v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = mix(1.9f, t > 700 ? 3.0f : 3.4f, smooth(80, 260, alt)); if (t < 590) for (int i = 0; i < 9; i++) v.env.lights.push_back({{-30, 26, 1090.f - 34 * i}, 80, .8f * smooth(498, 530, t) * (1 - smooth(572, 590, t))}); { float k = smooth(60, 260, alt); v.env.fog0 = mix(v.env.fog0, 420, k); v.env.fog1 = mix(v.env.fog1, 4600, k); } darkCity(v, t);
   v.env.lights.push_back({hero3(t), 62, 1.15f}); C().emit(v, [&](int i, const Bld& b) { Fx f; f.red = brokenRed(i, b); return f; }, 1e9, 230); C().dress(v, R, [&](int i, const Bld& b) { return Fx(); }, 520, true);
   static const char* names[3] = {"shop/", "src/", "checkout/"}; for (int i = 0; i < 3; i++) gate(v, R, t, T::L_gates[i], hero3(T::L_gates[i]).z, names[i], hero3(T::L_gates[i]), i);
   if (t < 540) { // the ceiling itself, in plates
     for (int i = -14; i < 14; i++) for (int j = -9; j < 9; j++) { float s = 5.2f; V3 c{HIT.x + (i + .5f) * s, PY - .4f, HIT.z + (j + .5f) * s}; Tile q = shatter(c, t, HIT); if (len(q.off) > 70) continue; Frame3 b; b.f = rotAxis(b.f, {1, 0, 0}, q.rx); b.u = rotAxis(b.u, {1, 0, 0}, q.rx); b.r = rotAxis(b.r, {0, 0, 1}, q.rz); b.u = cross(b.f, b.r); bool still = len(q.off) < .001f; slab(v, c + q.off, b, s * (still ? 1.001f : .985f), .6f, s * (still ? 1.001f : .985f), still ? BLACK : hex(0x2B2722), .5f, 1); }
     drawPrompt(v, t, HIT, false); }
-  Hero h; h.p = hero3(t); h.vel = divePath().vel(t); h.acc = {0, 0, 0}; h.size = mix(mix(1.42f, 3.9f, smooth(484, 506, t)), 2.0f, smooth(562, 592, t)) * mix(1, 1.9f, smooth(724, 764, t)); if (t < 484) h.vel = h.vel * .4f; drawHero(v, h); float tw = mix(mix(1.1f, 3.9f, smooth(486, 502, t)), 2.1f, smooth(560, 585, t)); drawTrail(v, hero3, t, 481, mix(9, 24, smooth(560, 585, t)), tw, tw * 1.6f, 300, {0, 1, 0}, .3f, mix(6, 4, smooth(574, 600, t)), mix(44, 24, smooth(574, 600, t)), 2);
+  Hero h; h.p = hero3(t); h.vel = divePath().vel(t); h.acc = {0, 0, 0}; h.size = mix(mix(2.5f, 4.2f, smooth(484, 506, t)), 2.0f, smooth(562, 592, t)) * mix(1, 1.9f, smooth(724, 764, t)); if (t < 484) h.vel = h.vel * .4f; drawHero(v, h); float tw = mix(mix(1.1f, 3.9f, smooth(486, 502, t)), 2.1f, smooth(560, 585, t)); drawTrail(v, hero3, t, 481, mix(9, 24, smooth(560, 585, t)), tw, tw * 1.6f, 300, {0, 1, 0}, .3f, mix(6, 4, smooth(574, 600, t)), mix(44, 24, smooth(574, 600, t)), 2);
 }

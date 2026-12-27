@@ -87,9 +87,9 @@ struct Track { vector<std::pair<float, float>> k; float at(double t) const { Pat
 
 // ================================================================= the hero
 // The cursor faces the camera, leans into its acceleration and stretches with its speed.
-struct Hero { V3 p, vel, acc; float size = 1, squash = 0, roll = 0; };
+struct Hero { V3 p, vel, acc; float size = 1, squash = 0, roll = 0, face = 0; };
 inline void drawHero(View& v, const Hero& h, V3 col = CLAY) {
-  const Cam& c = v.cam; float sp = len(h.vel); V3 toCam = norm(c.p - h.p); Frame3 b; V3 up{0, 1, 0}; if (fabsf(c.f.y) > .8f) up = c.u; up = norm(up + h.acc * 1.1f + h.vel * .02f); b.f = norm(toCam - up * dot(toCam, up)); b.r = cross(up, b.f); b.u = up;
+  const Cam& c = v.cam; float sp = len(h.vel); V3 toCam = norm(c.p - h.p); Frame3 b; V3 up{0, 1, 0}; if (fabsf(c.f.y) > .8f) up = c.u; else if (h.face > 0) up = norm(mix(up, c.u, h.face)); up = norm(up + h.acc * 1.1f + h.vel * .02f); b.f = norm(toCam - up * dot(toCam, up)); b.r = cross(up, b.f); b.u = up;
   if (h.roll != 0) { b.r = rotAxis(b.r, b.f, h.roll); b.u = cross(b.f, b.r); }
   float s = h.size, st = 1 + min(2.2f, sp * .16f / s), sq = 1 - h.squash; V3 d = sp > 1e-4f ? h.vel * (1 / sp) : V3{0, 1, 0};
   float w = 1.15f * s * (1 + .8f * h.squash) / sqrtf(mix(1, st, .5f)), hh = 2.3f * s * sq / sqrtf(mix(1, st, .35f)), dd = .42f * s; // stretch along the direction of travel
@@ -97,7 +97,7 @@ inline void drawHero(View& v, const Hero& h, V3 col = CLAY) {
 }
 // The trail is the cursor extruded along its own path; it narrows with age instead of fading.
 template <class FN> void drawTrail(View& v, FN pos, double t, double t0, float life, float w, float h, int steps, V3 up0 = {0, 1, 0}, float gap = 0, float n0 = 3, float n1 = 15, float bias = 1) {
-  V3 P0, S0, U0; bool have = false; gap = min(gap, .35f * w / max(.01f, len(pos(t) - pos(t - .5)) * 2)); // never let go of the cursor
+  V3 P0, S0, U0; bool have = false; w *= .60f; h *= .60f; gap = min(gap, .35f * w / max(.01f, len(pos(t) - pos(t - .5)) * 2)); // never let go of the cursor
   for (int i = 0; i <= steps; i++) {
     double q = t - gap - life * powf(float(i) / steps, bias); if (q < t0) q = t0; V3 p = pos(q), d = norm(pos(q + .2) - pos(q - .2)); V3 s = cross(d, up0); if (len(s) < .05f) s = {1, 0, 0}; s = norm(s); V3 u = norm(cross(s, d)); float age = clamp(float((t - q) / life)); float k = powf(1 - age, .8f) * smooth(n0, n1, len(p - v.cam.p)); s = s * (w * k); u = u * (h * k);
     if (have) { // each face is a tapering strip: two parallelograms, one held to either edge, cover it exactly, so the silhouette never steps

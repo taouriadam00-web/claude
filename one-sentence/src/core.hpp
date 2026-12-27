@@ -83,7 +83,7 @@ struct Mono { const u8* sdf; int n, h, w; };
 struct Rip { const u8* p[9][11]; };
 struct Fonts {
   Sans disp, title, ui; Mono m5, m8; vector<Rip> rip; vector<vector<u8>> store; const u8 *fg, *fl; int nfile;
-  static Sans sans(const char* nm) { string s(nm); Sans r; r.sdf = A()[(s + "_sdf").c_str()].u(); Arr& k = A()[(s + "_kern").c_str()]; r.kern = k.f(); r.n = k.dim[0]; Arr& m = A()[(s + "_meta").c_str()]; for (int i = 0; i < m.dim[0]; i++) { const float* q = m.f() + i * 8; r.g.push_back({int(q[0]), int(q[1]), int(q[2]), q[3], q[4], q[5], q[6], q[7]}); } return r; }
+  static Sans sans(const char* nm) { string s(nm); Sans r; r.sdf = A()[(s + "_sdf").c_str()].u(); Arr& k = A()[(s + "_kern").c_str()]; r.kern = k.f(); r.n = k.dim[0]; Arr& m = A()[(s + "_meta").c_str()]; for (int i = 0; i < m.dim[0]; i++) { const float* q = m.f() + i * 8; r.g.push_back({int(q[0]), int(q[1]), int(q[2]), q[3], q[4], q[5], q[6], q[7]}); } if (s == "disp") { float* K = const_cast<float*>(r.kern); for (int i = 0; i < r.n; i++) K[i] = K[i * r.n] = 0; r.g[0].adv *= 1.45f; } return r; } // display words need air between them
   static Mono mono(const char* nm) { Arr& a = A()[nm]; return {a.u(), a.dim[0], a.dim[1], a.dim[2]}; }
   void init() {
     disp = sans("disp"); title = sans("title"); ui = sans("ui"); m5 = mono("mono5"); m8 = mono("mono8"); fg = A()["file_glyph"].u(); fl = A()["file_lum"].u();
