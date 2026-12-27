@@ -26,7 +26,7 @@ Measured on `one-sentence.mp4` with `python3 tools/qa.py one-sentence.mp4`.
 | Hits within one frame of the grid (75 measured) | all | 0 cuts late or early in picture, 0 hits in sound | pass |
 | The shop's tests, pass/fail: as shipped, first file fixed, both fixed | 34/7, 40/1, 41/0 | 34/7, 40/1, 41/0 | pass |
 
-Eleven of the 75 hits are "arrivals": something accelerates into the beat and stops on it, so the biggest change in the picture can come up to 3 frames before or after. `tools/sync_check.py` lists them but does not count them as errors.
+17 of the 75 hits are "arrivals": something accelerates into the beat and stops on it, so the biggest change in the picture can fall just before or after. 7 of them measure 2 or 3 frames off in the picture (split at 768, shutter at 960, shutter at 966, slam at 1344, slam at 1368, pullback at 1632, click at 2016). `tools/sync_check.py` lists arrivals but does not count them as errors. In sound, every hit is on the beat.
 
 ## Critic scores
 
