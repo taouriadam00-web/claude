@@ -123,10 +123,10 @@ struct Renderer {
           } else { float l = sun; if (l > 0 && e.shadows) l *= sh.lit(Pw, P.n, jx * 1.6f, jy * 1.6f); V3 k = shade(e, l) * ao; base = P.col * k; ink = P.col2; c = mix(base, ink, min(1.f, t * P.p[4])); }
           c = fogged(e, c, dist, !P.theme); break; }
         case GROUND: {
-          float r2 = hypotf(Pw.x - e.shockC.x, Pw.z - e.shockC.z); bool cream = r2 < e.shockR; float px = dist / foc;
+          float r2 = hypotf(Pw.x - e.shockC.x, Pw.z - e.shockC.z); float rf = r2; if ((e.shockR > 0 && e.shockR < 9000) || e.greenR > 0) { float cx = floorf(Pw.x / 30), cz = floorf(Pw.z / 20); rf = hypotf(cx * 30 + 15 - e.shockC.x, cz * 20 + 10 - e.shockC.z) + 90 * (hash1(u32(int(cx) + 4000), u32(int(cz) + 4000)) - .5f); } bool cream = rf < e.shockR; float px = dist / foc; // the front advances plot by plot
           if (!cream) { float hl = headlight(e, P.lights, Pw); c = P.col + CREAM * (.012f * hl);
             if (e.traffic > 0) { float z = Pw.z / 20, zi = floorf(z), zf = (z - zi) * 20; float lane = fabsf(zf - 15.5f); u32 rr = u32(int(zi) + 500); float sp = (hash1(rr, 1) < .5f ? -1 : 1) * mix(.5f, 1.6f, hash1(rr, 2)); float a = (Pw.x - sp * float(e.t)) / 34; float ai = floorf(a), af = (a - ai) * 34; if (hash1(u32(int(ai) + 9000), rr) < .34f) { float d = max(lane - .28f, fabsf(af - 10) - 3.2f); c = mix(c, CREAM, e.traffic * .75f * clamp(-d / px + .5f) * min(1.f, .5f / px)); } } }
-          else { float l = sun; if (e.shadows) l *= sh.lit(Pw, P.n, jx * 1.6f, jy * 1.6f); c = (r2 < e.greenR ? GREEN * .82f : CREAM * mix(.93f, 1, smooth(.8f, 1, e.shadowK))) * shade(e, l); float rim = e.shockR - r2; if (rim < 26 && e.shockR > 5) c = mix(c, CREAM * 1.0f, .8f); }
+          else { float l = sun; if (e.shadows) l *= sh.lit(Pw, P.n, jx * 1.6f, jy * 1.6f); c = (rf < e.greenR ? GREEN * .82f : CREAM * mix(.93f, 1, smooth(.8f, 1, e.shadowK))) * shade(e, l); }
           if (e.gutter > 0) { float gx = Pw.x + 22, gz = Pw.z; int ln = int(floorf(gz / 20)) + 1; float yy = (gz - (ln - 1) * 20 + 1.f) / 12.5f; if (gx >= 0 && gx < 18 && ln >= 1 && ln < 1000 && yy >= 0 && yy < 1) { int k = int(gx / 6), dg = k == 0 ? ln / 100 : k == 1 ? ln / 10 % 10 : ln % 10; bool show = k == 2 || (k == 1 && ln >= 10) || (k == 0 && ln >= 100); if (show) { float cv = clamp(monoD(F().m8, A().glyphOf['0' + dg], gx / 6 - k, yy) * 10 / px + .5f); c = mix(c, cream ? INK : CREAM, cv * e.gutter); } } }
           c = fogged(e, c, dist, !cream); break; }
         default: c = {1, 0, 1};

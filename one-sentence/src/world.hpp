@@ -100,7 +100,11 @@ template <class FN> void drawTrail(View& v, FN pos, double t, double t0, float l
   V3 P0, S0, U0; bool have = false;
   for (int i = 0; i <= steps; i++) {
     double q = t - gap - life * powf(float(i) / steps, bias); if (q < t0) q = t0; V3 p = pos(q), d = norm(pos(q + .2) - pos(q - .2)); V3 s = cross(d, up0); if (len(s) < .05f) s = {1, 0, 0}; s = norm(s); V3 u = norm(cross(s, d)); float age = clamp(float((t - q) / life)); float k = powf(1 - age, .8f) * smooth(n0, n1, len(p - v.cam.p)); s = s * (w * k); u = u * (h * k);
-    if (have) { V3 a0 = P0 - S0 * .5f + U0 * .5f, a1 = p - s * .5f + u * .5f; float dim = mix(1, .62f, age); auto Q = [&](V3 O, V3 A1, V3 B1, float m) { Prim& r = quad(v.op, FLAT, O, A1, B1, CLAY * (m * dim)); r.two = true; }; Q(a0, S0, a1 - a0, .92f); Q(a0, a1 - a0, -U0, .7f); Q(a0 + S0, a1 - a0, -U0, .7f); Q(a0 - U0, S0, a1 - a0, .6f); }
+    if (have) { // each face is a tapering strip: two parallelograms, one held to either edge, cover it exactly, so the silhouette never steps
+      float dim = mix(1, .62f, age); V3 sm = len(s) < len(S0) ? s : S0, um = len(u) < len(U0) ? u : U0; auto Q = [&](V3 O, V3 A1, V3 B1, float m) { Prim& r = quad(v.op, FLAT, O, A1, B1, CLAY * (m * dim)); r.two = true; };
+      auto cor = [&](float x, float y, bool n) { return n ? p + s * (.5f * x) + u * (.5f * y) : P0 + S0 * (.5f * x) + U0 * (.5f * y); };
+      auto face = [&](float xa, float ya, float xb, float yb, V3 w0, float m) { V3 a = cor(xa, ya, false), b = cor(xb, yb, false); Q(a, w0, cor(xa, ya, true) - a, m); Q(b, -w0, cor(xb, yb, true) - b, m); };
+      face(-1, 1, 1, 1, sm, .92f); face(-1, 1, -1, -1, -um, .7f); face(1, 1, 1, -1, -um, .7f); face(-1, -1, 1, -1, sm, .6f); }
     P0 = p; S0 = s; U0 = u; have = true; if (q <= t0) break;
   }
 }

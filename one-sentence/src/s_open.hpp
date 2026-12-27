@@ -12,11 +12,14 @@ static const char* ERRL[5] = {"TypeError: Cannot read properties of undefined", 
 
 inline void sceneBreak(SCENE) {
   if (t < T::err_floor) {
-    double last = t < T::err_ten ? T::err_first : T::err_ten; for (int f : T::L_ten) if (t >= f) last = f; Cam c = t < T::err_first ? Cam::screen() : screenShake(t, last, t < T::err_ten ? 26 : 15); View& v = view(vs, c, c); UI u{v};
+    double last = t < T::err_first ? T::err_slam : t < T::err_ten ? T::err_first : T::err_ten; for (int f : T::L_ten) if (t >= f) last = f; Cam c = t < T::err_slam ? Cam::screen() : screenShake(t, last, t < T::err_first ? 34 : t < T::err_ten ? 26 : 15); View& v = view(vs, c, c); UI u{v};
     if (t < T::blink_off) { float br = 1 + .025f * sinf(float(t) / 24 * PI); float h = 760 * br, w = h * .5f; u.rect(420 - w / 2, 540 - h / 2, w, h, CLAY); return; } // the first frame of the film: one monolith
     if (t < T::blink_on) return;
     float cx = 154, sz = 58.33f;
-    if (t < T::err_first) { float in = spring(t - T::blink_on, .09f, .22f); u.rect(cx, 498 + 42 * (1 - in), 35, 84 * in, CLAY); return; }
+    if (t < T::err_slam) { float q = float(t - T::blink_on), h = 760 * (1 - .10f * inPow(q / 6, 2)), w = 380 * (1 + .10f * inPow(q / 6, 2)); u.rect(420 - w / 2, 920 - h, w, h, CLAY); return; }
+    if (t < T::err_first) { // the error lands where the cursor stood, at the cursor's own height, and knocks it out of the frame
+      static float w1 = sansWidth(F().disp, "TypeError", 1); float q = float(t - T::err_slam), S = 2140 / w1, s = 1 + .16f * powf(1 - clamp(q / 5), 3) + .0016f * q; UI b = u; b.k = s; b.O = {90 - 90 * s, -(540 - 540 * s), 0}; b.text(0, 70, 540 + S * .345f, S, "TypeError", RED);
+      float x = 420 + 210 * q + 26 * q * q, sp = 210 + 52 * q; if (x < 2600) u.rect(x - 190 - sp * .2f, 160 + 40 * q, 380 + sp * .4f, 760 - 70 * q, CLAY); return; }
     if (t < T::err_ten) { double q = t - T::err_first; float s = 1 + .35f * powf(1 - clamp(float(q) / 5), 3); UI b = u; b.k = s; b.O = {cx - cx * s, -(560 - 560 * s), 0}; b.mono(cx, 560, sz, ERRL[0], RED, 1, true); float fl = kick(q, .2f); u.rect(cx + 16 * fl, 590 + 14 * fl, 35, 84 * (1 - .3f * fl), CLAY); return; }
     int n = 1; for (int f : T::L_ten) if (t >= f) n++; for (int i = 0; i < n; i++) u.mono(cx, 118 + i * 96, 52.f, ERRL[i % 5], RED, i % 5 ? .78f : 1, true);
     float fl = kick(t - last, .4f); u.rect(cx + 10 * fl, 118 + n * 96 - 62, 35, 84 * (1 - .25f * fl), CLAY); return;
@@ -91,7 +94,7 @@ inline Cam diveCam(double t) {
 inline float brokenRed(int i, const Bld& b) { return b.order < 420 ? (hash1(i, 61) < .10f ? .5f : 0) : (hash1(i, 61) < .025f ? .4f : 0); }
 // a folder stands across the avenue; the cursor goes through it on the beat
 inline void gate(View& v, Renderer& R, double t, int hitF, float z, const char* name, V3 hit) {
-  if (t < hitF - 60 || t > hitF + 40) return; const int NX = 12, NY = 9; float W = 57, H = 46, x0 = -58.5f; int id = R.addStr(name); float em = min(24.f, W / (strlen(name) * .6f + .6f)); double q = t - hitF; V3 c0 = CREAM;
+  if (t < hitF - (hitF < 620 ? 104 : 60) || t > hitF + 40) return; const int NX = 12, NY = 9; float W = 57, H = 46, x0 = -58.5f; int id = R.addStr(name); float em = min(24.f, W / (strlen(name) * .6f + .6f)); double q = t - hitF; V3 c0 = CREAM;
   auto piece = [&](float x, float y, float w, float h, int a, int b) {
     V3 c{x + w / 2, y + h / 2, z}; Frame3 fr; V3 off; if (q > 0) { V3 d = c - V3{hit.x, hit.y, z}; float dist = len(d), s = max(0.f, float(q) - dist * .035f); float r1 = hash1(a, b, hitF), r2 = hash1(b, a, hitF + 1); V3 out = norm(d + V3{(r1 - .5f) * 5, (r2 - .5f) * 5, 0}); float sp = 3.1f / (1 + dist * .045f) + .5f; off = out * (s * sp * 1.6f) + V3{0, -.012f * s * s, -s * (2.2f + 2.6f * r1) / (1 + dist * .05f)}; float an = s * (r2 - .5f) * .55f; V3 ax = norm({r1 - .5f, r2 - .5f, .3f}); fr.r = rotAxis(fr.r, ax, an); fr.u = rotAxis(fr.u, ax, an); fr.f = cross(fr.r, fr.u); }
     V3 cc = c + off; slab(v, cc, fr, w, h, 2.2f, c0 * .9f, .42f, .8f); V3 o = cc - fr.r * (w / 2) + fr.u * (h / 2) + fr.f * 1.13f; Prim& p = quad(v.op, LABEL, o, fr.r * w, fr.u * -h, c0 * .9f); p.col2 = INK; p.atlas = 1; p.theme = 1; p.str = id; p.p[2] = em; p.p[0] = (x0 + (W - em * .6f * strlen(name)) / 2) - x; p.p[1] = (y + h) - (H * .5f + em * .62f); };
@@ -100,7 +103,7 @@ inline void gate(View& v, Renderer& R, double t, int hitF, float z, const char* 
 }
 inline void darkCity(View& v, double t, float ink = 1) { v.env.t = t; v.env.traffic = 1; v.env.gutter = .16f; City::ground(v, hex(0x0E0D0B)); (void)ink; }
 inline void sceneDive(SCENE) {
-  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = mix(50, 1700, smooth(150, 900, alt)); v.env.fog1 = mix(820, 3400, smooth(150, 900, alt)); v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = mix(1.9f, 3.0f, smooth(80, 260, alt) * (t > 700)); if (t > 700) { float k = smooth(60, 260, alt); v.env.fog0 = mix(v.env.fog0, 420, k); v.env.fog1 = mix(v.env.fog1, 4600, k); } darkCity(v, t);
+  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = mix(50, 1700, smooth(150, 900, alt)); v.env.fog1 = mix(820, 3400, smooth(150, 900, alt)); v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = mix(1.9f, t > 700 ? 3.0f : 3.4f, smooth(80, 260, alt)); if (t < 590) for (int i = 0; i < 9; i++) v.env.lights.push_back({{-30, 26, 1090.f - 34 * i}, 80, .8f * smooth(498, 530, t) * (1 - smooth(572, 590, t))}); if (t > 700) { float k = smooth(60, 260, alt); v.env.fog0 = mix(v.env.fog0, 420, k); v.env.fog1 = mix(v.env.fog1, 4600, k); } darkCity(v, t);
   v.env.lights.push_back({hero3(t), 62, 1.15f}); C().emit(v, [&](int i, const Bld& b) { Fx f; f.red = brokenRed(i, b); return f; }, 1e9, 230); C().dress(v, R, [&](int i, const Bld& b) { return Fx(); }, 520, true);
   static const char* names[3] = {"shop/", "src/", "checkout/"}; for (int i = 0; i < 3; i++) gate(v, R, t, T::L_gates[i], hero3(T::L_gates[i]).z, names[i], hero3(T::L_gates[i]));
   if (t < 540) { // the ceiling itself, in plates

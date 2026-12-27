@@ -110,8 +110,9 @@ def spic(frame, nn, v=1., pan=0.):  # short bowed strings
 heart = kick(.8, .5, 70, 38)
 add('dry', 0, boom(.85, 2.0, 80, 31), 1, 0, .5); add('fx', 0, metal(.12, 2.4, 146.8, .8), 1, 0, .8)
 add('dry', C['blink_on'], key(.35, .8), 1, -.4, .3); add('dry', C['blink_on'], heart, .5, 0, .2)
-drone = pad(['D1', 'D2', 'Ab2'], (C['cut_black'] - C['err_first']) / 60, 1., .3, .02, (200, 500, 1500, 5000), .1); add('music', C['err_first'], drone * np.linspace(.25, 1, drone.shape[1]) ** 1.5, .6, 0, .1)
-add('fx', C['err_first'], braam(['D2', 'Eb2', 'D3'], 1.0, .9, 4200), 1, 0, .4); add('drums', C['err_first'], boom(.9, 1.0), 1, 0, .4); add('fx', C['err_first'], alarm(622, .22, .30), 1, .2, .5)
+drone = pad(['D1', 'D2', 'Ab2'], (C['cut_black'] - C['err_slam']) / 60, 1., .3, .02, (200, 500, 1500, 5000), .1); add('music', C['err_slam'], drone * np.linspace(.25, 1, drone.shape[1]) ** 1.5, .6, 0, .1)
+SL = C['err_slam']; add('fx', SL, braam(['D2', 'Eb2', 'D3'], 1.1, 1.1, 5200), 1, 0, .4); add('drums', SL, boom(1.15, 1.2, 120, 30), 1, 0, .4); add('fx', SL, smash(.7, .5, 60, 200, 5000), 1, 0, .3); add('fx', SL, alarm(622, .30, .34), 1, .2, .5); add('fx', SL + 1, whoosh(.18, .5, 600, 7000, .3), 1)
+add('fx', C['err_first'], alarm(466, .22, .30), 1, -.2, .5); add('drums', C['err_first'], boom(.8, .8), 1, 0, .3); add('fx', C['err_first'], key(1.2, .8), 1, -.4, .3)
 for i, f in enumerate(L['ten']): add('fx', f, key(.75, .7 + .08 * i), 1, -.5 + i * .12, .2); add('fx', f, alarm(311 * 2 ** (i / 12), .05, .22 + .02 * i), 1, .5 - i * .12, .3); add('drums', f, taiko(95 + 6 * i, .35 + .04 * i, .2), 1, 0, .1)
 for i, f in enumerate((C['err_floor'], C['err_ceiling'], C['err_left'], C['err_right'], C['err_close'], C['err_close'] + 24)):
     add('drums', f, boom(1., 1.1, 110, 33), 1, 0, .35); add('fx', f, metal(.5, 1.1, 190 + 22 * i, 1.05), 1, (-1) ** i * .4, .5); add('fx', f, braam(['D2', 'A2', 'Eb3'][: 2 + (i > 1)], .9, .38 + .07 * i, 2600 + 900 * i), 1, 0, .3); add('fx', f, smash(.35, .4, 40), 1, 0, .2)
@@ -163,7 +164,7 @@ groove(768, 960, .95, 2); groove(984, 1032, .9, 2)
 for i, f in enumerate((768, 772, 776, 780, 784)): add('fx', f, bell(hz(['D5', 'G5', 'Bb5', 'D6', 'G6'][i]), .34, .5), 1, (-1) ** i * .2 * i, .4); add('fx', f, key(.8, .8 + .15 * i), 1, (-1) ** i * .2 * i, .2)
 for i, f in enumerate(L['cuts']):  # a stab on every cut, climbing
     if i == 8: continue
-    ch = [['G3', 'Bb3', 'D4'], ['G3', 'Bb3', 'D4'], ['Bb3', 'D4', 'G4'], ['Bb3', 'D4', 'G4'], ['F3', 'Bb3', 'D4', 'F4'], ['F3', 'Bb3', 'D4', 'F4'], ['Bb3', 'D4', 'F4', 'Bb4'], ['Bb3', 'D4', 'F4', 'Bb4'], [], ['A3', 'C#4', 'E4', 'A4'], ['C#4', 'E4', 'A4', 'C#5'], ['E4', 'A4', 'C#5', 'E5']][i]; add('music', f, stab(ch, .85), 1, .1 * (-1) ** i, .35); add('fx', f, whoosh(.22, .32, 600, 8000, .25, (-1) ** i), 1); add('drums', f, taiko(58, .7), 1, 0, .2)
+    ch = [['G3', 'Bb3', 'D4'], ['G3', 'Bb3', 'D4'], ['Bb3', 'D4', 'G4'], ['Bb3', 'D4', 'G4'], ['F3', 'Bb3', 'D4', 'F4'], ['F3', 'Bb3', 'D4', 'F4'], ['Bb3', 'D4', 'F4', 'Bb4'], ['Bb3', 'D4', 'F4', 'Bb4'], [], ['A3', 'C#4', 'E4', 'A4'], ['C#4', 'E4', 'A4', 'C#5'], ['C#4', 'E4', 'G4', 'C#5'], ['E4', 'A4', 'C#5', 'E5']][i]; add('music', f, stab(ch, .85), 1, .1 * (-1) ** i, .35); add('fx', f, whoosh(.22, .32, 600, 8000, .25, (-1) ** i), 1); add('drums', f, taiko(58, .7), 1, 0, .2)
 add('drums', C['every_file'], boom(1.1, 1.3, 130, 33), 1, 0, .4); add('fx', C['every_file'], braam(['Bb1', 'F2', 'D3'], 1.0, .8, 4000, .3), 1, 0, .3)
 for i in range(12): add('dry', 842 + i * 1.7, key(.22, 1.2 + .1 * (i % 3)), 1, -.6 + i * .1, .1)  # reading, line by line
 add('drums', C['dead_end'] + 6, boom(1.2, .8, 90, 36), 1, 0, .6); add('fx', C['dead_end'] + 6, metal(.7, .9, 88, .8), 1, 0, .7); add('fx', C['dead_end'] + 9, kick(.6, .1, 300, 90), 1, 0, .3)
@@ -182,7 +183,7 @@ w = reverse(metal(.8, .34, 220, 1.)); add('dry', C['strike'] - len(w) / SPF, w, 
 
 # ================================================================ 6. FIX
 S = C['strike']
-add('fx', S, metal(.95, 1.6, 420, 1.15), 1, -.1, .7); sl = tt(.35); add('fx', S, filt(noise(len(sl)), 'highpass', 3000) * np.exp(-sl / .06), .9, .2, .5); add('drums', S, boom(1.3, 2.6, 160, 26), 1, 0, .5); add('fx', S, smash(.9, .8, 90, 900, 9000), 1, 0, .4)
+add('fx', S, metal(.95, 1.6, 420, 1.15), 1, -.1, .7); sl = tt(.35); add('fx', S, filt(noise(len(sl)), 'highpass', 3000) * np.exp(-sl / .06), .9, .2, .5); add('drums', S, boom(1.3, 2.6, 160, 26), 1, 0, .5); BR = C['strike_break']; add('fx', BR, smash(1.25, 1.0, 130, 500, 9000), 1, 0, .4); add('fx', BR, metal(.6, .9, 700, 1.2), 1, .2, .5); add('drums', BR, snare(1.0), 1, 0, .4); add('fx', BR, whoosh(.24, .8, 400, 9000, .55, -1), 1)  # contact, a held breath, and it gives
 add('fx', C['shock'], boom(1.25, 2.8, 70, 24), 1, 0, .3); add('fx', C['shock'], whoosh(1.3, 1.1, 120, 7000, .35), 1, 0, .3); add('fx', C['shock'], braam(['D1', 'D2', 'A2', 'D3', 'F3'], 2.4, 1.35, 5200, .5), 1, 0, .35)
 groove(1272, 1440, 1.08, 1); bar_bass(1272, Dm[4:], .72); bar_bass(1344, Bb, .72)
 ostinato(1272, (['D5', 'A4', 'F5', 'A4'] * 3), .36); ostinato(1344, ['D5', 'Bb4', 'F5', 'Bb4'] * 2 + ['E5', 'C5', 'G5', 'C5'] * 2, .36)
@@ -261,7 +262,7 @@ mix = filt(mix, 'highpass', 24); mid = mix.mean(0); side = (mix[0] - mix[1]) / 2
 def follow(x, a, r): return uniform_filter1d(maximum_filter1d(np.abs(x).max(0), int(a * SR)), int(r * SR))
 mix = mix.astype(np.float64); lv = np.sqrt(np.maximum(uniform_filter1d((mix ** 2).mean(0), int(.05 * SR)), 0)) + 1e-6; thr = .16; g = np.minimum(1, (lv / thr) ** (-1 / 3)); g = uniform_filter1d(g, int(.08 * SR)); mix *= g
 # the ride: section levels in dB, drawn by hand against the picture
-ride = [(0, -5), (47, -6), (48, -7), (71, -7.5), (95, -5.5), (96, -5), (190, -2.5), (263, 1), (264, 0), (288, -1), (430, -1), (456, 0), (479, -2), (480, 2.2), (560, -.6), (576, 1), (767, .4), (768, -.6), (960, 0), (1040, 1), (1055, 1), (1056, -5.5), (1151, -6), (1152, -2), (1200, -4), (1247, -2), (1248, 2.6), (1300, .8), (1440, .8), (1441, -1), (1487, -2), (1488, 2.0), (1607, 1.6), (1608, 3.2), (1640, 1.5), (1728, -2.0), (1900, -2.6), (1920, -4), (2012, -4), (2013, -8.0), (2100, -6), (2112, -3), (2136, -1), (2300, -2.5), (2370, -5), (2376, -4.5), (2400, -5)]
+ride = [(0, -5), (23, -6), (24, -3.5), (47, -6), (48, -6), (71, -7.5), (95, -5.5), (96, -5), (190, -2.5), (263, 1), (264, 0), (288, -1), (430, -1), (456, 0), (479, -2), (480, 2.2), (560, -.6), (576, 1), (640, 0), (767, -1.0), (768, -3.2), (863, -2.4), (864, -1.2), (959, -.6), (960, -1.2), (1008, .4), (1055, 2.0), (1056, -5.5), (1151, -6), (1152, -2), (1200, -4), (1247, -2), (1248, 2.6), (1300, .8), (1440, .8), (1441, -1), (1487, -2), (1488, 2.0), (1607, 1.6), (1608, 3.2), (1640, 1.5), (1728, -2.0), (1900, -2.6), (1920, -4), (2012, -4), (2013, -8.0), (2100, -6), (2112, -3), (2136, -1), (2300, -2.5), (2370, -5), (2376, -4.5), (2400, -5)]
 mix *= 10 ** (np.interp(np.arange(N) / SPF, [a for a, _ in ride], [b for _, b in ride]) / 20)
 mix[:, CUT * SPF:C['prompt'] * SPF] = 0  # dead silence means zeros
 fade = np.ones(N); k = int(.10 * SR); fade[-k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2; mix *= fade
