@@ -67,7 +67,7 @@ inline void prSurface(SCENE) { // f1776-1919: the answer, then the same pull req
 // ------------------------------------------------------------------ section 8
 inline V3 pointerAt(double t) { // a hand, not a spline: overshoot, drift, doubt, decision
   static Path a{{{1932, {2020, 1120, 0}}, {1943, {1830, 930, 0}}, {1953, {1692, 800, 0}}, {1961, {1664, 770, 0}}, {1968, {1662, 768, 0}}}};
-  static Path b{{{1966, {2110, 800, 0}}, {1976, {1800, 590, 0}}, {1986, {1586, 440, 0}}, {1994, {1500, 404, 0}}, {2003, {1566, 456, 0}}, {2010, {1540, 426, 0}}, {2016, {1524, 410, 0}}, {2036, {1524, 410, 0}}, {2052, {1630, 520, 0}}, {2076, {2140, 1060, 0}}}}; return (t < T::merge_cut ? a : b).at(t);
+  static Path b{{{1966, {2110, 800, 0}}, {1976, {1800, 590, 0}}, {1986, {1586, 400, 0}}, {1994, {1490, 344, 0}}, {2003, {1550, 396, 0}}, {2010, {1526, 362, 0}}, {2016, {1510, 346, 0}}, {2036, {1510, 346, 0}}, {2052, {1630, 520, 0}}, {2076, {2140, 1060, 0}}}}; return (t < T::merge_cut ? a : b).at(t);
 }
 constexpr float TT = 250; // title size; the line the cursor draws is exactly as wide as the words it opens into
 inline float titleW() { return UI::width(1, TT, "Claude Code"); } inline float titleX() { return 960 - (titleW() + 100) / 2; }

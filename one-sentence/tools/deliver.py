@@ -13,6 +13,6 @@ for i in range(N):
     x, y = G + i % COLS * (W + G), G + i // COLS * (H + G + 26); im.paste(Image.frombytes('RGB', (W, H), raw[i * W * H * 3:(i + 1) * W * H * 3]), (x, y)); f = 20 + 40 * i; d.text((x, y + H + 5), f'{f / 60:05.2f} s   frame {f}', (243, 238, 227), fn)
 im.save(f'{ROOT}/contact-sheet.jpg', quality=90)
 # one frame for each of the nine sections
-S9 = [170, 446, 530, 975, 1100, 1249, 1786, 1950, 2300]; os.makedirs(f'{ROOT}/build', exist_ok=True); sh = Image.new('RGB', (3 * 968 + 8, 3 * 548 + 8), (17, 16, 14))
+S9 = [170, 446, 505, 975, 1100, 1249, 1862, 2024, 2300]; os.makedirs(f'{ROOT}/build', exist_ok=True); sh = Image.new('RGB', (3 * 968 + 8, 3 * 548 + 8), (17, 16, 14))
 for i, f in enumerate(S9): frame(f, f'{ROOT}/build/s9.png'); sh.paste(Image.open(f'{ROOT}/build/s9.png').resize((960, 540), Image.LANCZOS), (8 + i % 3 * 968, 8 + i // 3 * 548))
 sh.save(f'{ROOT}/nine-sections.jpg', quality=90); print('one-sentence-480p.mp4, poster.png, contact-sheet.jpg, nine-sections.jpg')

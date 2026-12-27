@@ -9,6 +9,7 @@ A 40-second concept trailer for Claude Code. Every picture is drawn by code and 
 | [`one-sentence.mp4`](one-sentence.mp4) | the film, 1920x1080, 60 fps, 2400 frames, H.264 + AAC |
 | [`one-sentence-480p.mp4`](one-sentence-480p.mp4) | a small preview |
 | [`contact-sheet.jpg`](contact-sheet.jpg) | the film at a glance, one frame every two thirds of a second |
+| [`nine-sections.jpg`](nine-sections.jpg) | one frame from each of the nine sections |
 | [`qa_report.md`](qa_report.md) | technical checks and the critics' real scores |
 | [`SHOTPLAN.md`](SHOTPLAN.md) | what happens when, and why |
 
