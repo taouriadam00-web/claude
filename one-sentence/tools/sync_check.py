@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""sync_check.py FILM.mp4 : does every major hit land on its frame, in picture and in sound?
-Picture: the frame inside cue +-3 with the largest change from the frame before it. Sound: the steepest rise of a 2 ms energy envelope inside cue +-3 frames."""
+"""sync_check.py FILM.mp4 : do the hits land on their frames, in picture and in sound? Measured from the encoded film, not from the source.
+Picture (cuts and things that appear at once): the frame within +-3 of the cue that differs most from the one before it.
+Picture (impacts, marked *): something accelerates into the beat and stops there, so the biggest change is expected 0 to 3 frames early; reported, not judged.
+Sound: onsets by spectral flux (8 ms window, 1 ms steps) within +-3 frames of the cue; of those at least 60% as strong as the strongest, the nearest."""
 import subprocess, sys, json, os, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = json.load(open(f'{ROOT}/timeline.json')); C, L = T['cues'], T['lists']; src = sys.argv[1]
-hits = [(k, C[k]) for k in ('blink_off', 'err_first', 'err_ten', 'err_floor', 'err_ceiling', 'err_left', 'err_right', 'cut_black', 'key_cut', 'key_hit', 'launch')] + [('gate', f) for f in L['gates']] + [('cut', f) for f in L['cuts']] + [(k, C[k]) for k in ('lights_out', 'strike', 'shock')] + [('slam', f) for f in L['slams']] + [(k, C[k]) for k in ('npm_test', 'fail', 'correct')] + [('test', f) for f in L['first_tests']] + [('sweep', f) for f in L['sweep'][1:]] + [(k, C[k]) for k in ('pullback', 'diff_minus', 'diff_plus', 'pr', 'checks', 'terminal', 'desktop', 'phone', 'web', 'click', 'open', 'say', 'ship', 'alone', 'blink2_off', 'blink2_on', 'black')]
+c = lambda *k: [(x, C[x], 0) for x in k]; i = lambda *k: [(x + '*', C[x], 1) for x in k]; l = lambda n, k, s=0, z=0: [(n + ('*' if z else ''), f, z) for f in L[k][s:]]
+hits = c('blink_off', 'err_first', 'err_ten', 'err_floor') + i('err_ceiling', 'err_left', 'err_right') + c('cut_black', 'key_cut') + i('key_hit', 'launch') + l('gate', 'gates', 0, 1) + l('cut', 'cuts') + c('lights_out', 'strike') + i('shock') + l('slam', 'slams', 0, 1) + c('npm_test') + l('test', 'first_tests') + c('fail', 'correct') + l('sweep', 'sweep', 1) + i('pullback') + c('diff_minus', 'diff_plus', 'pr', 'checks', 'terminal', 'desktop', 'phone', 'web', 'click', 'open', 'say', 'ship', 'alone', 'blink2_off', 'blink2_on', 'black')
 W, H = 320, 180; v = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-vf', f'scale={W}:{H}:flags=area', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'], capture_output=True).stdout, np.uint8).reshape(-1, H, W).astype(np.int16)
-d = np.abs(np.diff(v, axis=0, prepend=v[:1])).mean((1, 2)); a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
-h = 96; e = np.sqrt(np.convolve(a ** 2, np.ones(h) / h, 'same')[::h // 2] + 1e-9); r = np.diff(np.log(e + 1e-3), prepend=0); fps = 48000 / (h // 2) / 60; bad = 0; print(f'frames decoded {len(v)}\n{"hit":<12}{"frame":>6}{"beat":>8}{"picture":>9}{"sound":>8}')
-for k, f in hits:
-    p = max(range(max(1, f - 3), min(len(v), f + 4)), key=lambda q: d[q]) - f; i0, i1 = int((f - 3) * fps), int((f + 3) * fps); s = (max(0, i0) + int(np.argmax(r[max(0, i0):i1]))) / fps - f
-    quiet = r[max(0, i0):i1].max() < .25; bad += (abs(p) > 1) or (abs(s) > 1 and not quiet and k not in ('cut_black',)); print(f'{k:<12}{f:>6}{f / 24:>8.2f}{p:>+9d}{"  quiet" if quiet else f"{s:+8.2f}"}')
-print('hits outside one frame:', bad)
+d = np.abs(np.diff(v, axis=0, prepend=v[:1])).mean((1, 2)); a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32); a = np.pad(a, 4000)
+def onset(f):
+    s = int((f - 3) * 800) + 4000; w = np.hanning(384); M = np.log(np.abs(np.fft.rfft(np.stack([a[s + k * 48 - 192:s + k * 48 + 192] * w for k in range(-8, 101)]), axis=1)) + .02); x = np.maximum(0, M[4:] - M[:-4]).sum(1); top = x.max(); pk = [k for k in range(1, len(x) - 1) if x[k] >= .6 * top and x[k] >= x[k - 1] and x[k] >= x[k + 1]] or [int(x.argmax())]; o = [(k - 8 + 2) * 48 / 800 - 3 for k in pk]; return min(o, key=abs), top
+bp = bs = 0; print(f'frames decoded {len(v)}\n{"hit":<13}{"frame":>6}{"beat":>8}{"picture":>9}{"sound":>8}')
+for k, f, z in sorted(hits, key=lambda q: q[1]):
+    p = max(range(max(1, f - 3), min(len(v), f + 4)), key=lambda q: d[q]) - f; s, m = onset(f); bp += not z and abs(p) > 1; q = m < 25; bs += not q and abs(s) > 1; print(f'{k:<13}{f:>6}{f / 24:>8.2f}{p:>+9d}' + ('   quiet' if q else f'{s:>+8.2f}'))
+print(f'picture more than 1 frame out: {bp}\nsound more than 1 frame out: {bs}')

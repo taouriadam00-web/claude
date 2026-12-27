@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Parallel, resumable renderer.  render.py --height 1080 --out one-sentence.mp4 [--spp 0] [--jobs 4] [--crf 16] [--from A --to B]
 Frames go straight from the renderer into lossless chunks under build/chunks_<key>/; finished chunks are never rendered twice."""
-import argparse, concurrent.futures as cf, hashlib, json, os, subprocess, sys, time
+import argparse, concurrent.futures as cf, hashlib, json, os, shutil, subprocess, sys, time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = json.load(open(f'{ROOT}/timeline.json'))
 ap = argparse.ArgumentParser(); [ap.add_argument('--' + k, type=t, default=d) for k, t, d in (('height', int, 1080), ('spp', int, 0), ('jobs', int, os.cpu_count()), ('crf', float, 16), ('out', str, 'build/out.mp4'), ('chunk', int, 30), ('from', int, 0), ('to', int, T['frames']), ('audio', str, 'build/score.wav'), ('preset', str, 'slow'))]
 a = vars(ap.parse_args()); H = a['height']; W = (H * 16 // 9 + 1) // 2 * 2
 key = hashlib.sha1(open(f'{ROOT}/build/film', 'rb').read() + open(f'{ROOT}/build/assets.bin', 'rb').read()).hexdigest()[:10]; D = f'{ROOT}/build/chunks_{H}_{a["spp"]}_{key}'; os.makedirs(D, exist_ok=True); t0 = time.time()
 CS = ['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv']
+FILM = f'{D}/film'  # a private copy of the renderer, so that recompiling mid-render cannot mix two versions
+if not os.path.exists(FILM): shutil.copy2(f'{ROOT}/build/film', FILM)
 def one(c):
     f0, f1 = c; dst = f'{D}/{f0:05d}.mkv'
     if os.path.exists(dst): return
-    r = subprocess.Popen([f'{ROOT}/build/film', '--from', str(f0), '--to', str(f1), '--height', str(H), '--spp', str(a['spp'])], cwd=ROOT, stdout=subprocess.PIPE)
+    r = subprocess.Popen([FILM, '--from', str(f0), '--to', str(f1), '--height', str(H), '--spp', str(a['spp'])], cwd=ROOT, stdout=subprocess.PIPE)
     e = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '60', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=yuv420p', *CS, '-c:v', 'libx264', '-qp', '0', '-preset', 'ultrafast', '-threads', '1', '-f', 'matroska', dst + '.tmp'], stdin=r.stdout)
     if r.wait() or e.returncode: sys.exit(f'chunk {f0} failed')
     os.rename(dst + '.tmp', dst); print(f'\r{len([x for x in os.listdir(D) if x.endswith(".mkv")])} chunks, {time.time() - t0:.0f}s', end='', flush=True)

@@ -266,12 +266,13 @@ mix *= 10 ** (np.interp(np.arange(N) / SPF, [a for a, _ in ride], [b for _, b in
 mix[:, CUT * SPF:C['prompt'] * SPF] = 0  # dead silence means zeros
 fade = np.ones(N); k = int(.10 * SR); fade[-k:] = np.cos(np.linspace(0, np.pi / 2, k)) ** 2; mix *= fade
 
+CEIL = -3.0  # sample ceiling; AAC adds up to about 1.5 dB of overshoot on the drops, and the film has to stay under -1 dBTP after encoding
 def limit(x, ceil):
     o = np.abs(resample_poly(x, 4, 1, axis=1)).max(0); pk = o[:x.shape[1] * 4].reshape(-1, 4).max(1); need = np.minimum(1, ceil / np.maximum(pk, 1e-9)); w = int(.004 * SR); g = uniform_filter1d(minimum_filter1d(need, 2 * w + 1), w); r = uniform_filter1d(minimum_filter1d(need, int(.12 * SR)), int(.05 * SR)); return x * np.minimum(g, np.minimum(1, r + .35))  # fast look-ahead stage plus a slower one that stops pumping
 import pyloudnorm
 meter = pyloudnorm.Meter(SR); target = -14.0; out = mix; gain = 10 ** ((target - meter.integrated_loudness(mix.T)) / 20)
 for _ in range(6):
-    out = limit(np.tanh(mix * gain * .9) / .9 if gain > 3 else mix * gain, 10 ** (-1.6 / 20)); l = meter.integrated_loudness(out.T); gain *= 10 ** ((target - l) / 20)
+    out = limit(np.tanh(mix * gain * .9) / .9 if gain > 3 else mix * gain, 10 ** (CEIL / 20)); l = meter.integrated_loudness(out.T); gain *= 10 ** ((target - l) / 20)
     if abs(l - target) < .1: break
 dst = sys.argv[1] if len(sys.argv) > 1 else f'{ROOT}/build/score.wav'
 dith = (np.random.default_rng(1).random(out.shape) - .5) / 2 ** 23; wavfile.write(dst, SR, (np.clip(out + dith, -1, 1) * (2 ** 31 - 1)).astype(np.int32).T)
