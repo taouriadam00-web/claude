@@ -2,7 +2,7 @@
 """deliver.py FILM.mp4 : the 480p preview, the poster frame and the contact sheet, all cut from the finished film."""
 import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); src = os.path.abspath(sys.argv[1]); POSTER = 1286; N = 60; COLS = 6; W = 480; H = 270; G = 8
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); src = os.path.abspath(sys.argv[1]); POSTER = 1240; N = 60; COLS = 6; W = 480; H = 270; G = 8
 ff = lambda *a: subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True, capture_output=True)
 ff('-i', src, '-vf', 'scale=854:480:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', f'{ROOT}/one-sentence-480p.mp4')
 frame = lambda f, o: ff('-ss', f'{(f + .25) / 60:.5f}', '-i', src, '-frames:v', '1', '-update', '1', o)
