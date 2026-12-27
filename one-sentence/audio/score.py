@@ -187,7 +187,7 @@ add('fx', C['shock'], boom(1.25, 2.8, 70, 24), 1, 0, .3); add('fx', C['shock'], 
 groove(1272, 1440, 1.08, 1); bar_bass(1272, Dm[4:], .72); bar_bass(1344, Bb, .72)
 ostinato(1272, (['D5', 'A4', 'F5', 'A4'] * 3), .36); ostinato(1344, ['D5', 'Bb4', 'F5', 'Bb4'] * 2 + ['E5', 'C5', 'G5', 'C5'] * 2, .36)
 for f, nn, d in ((1258, ['D3', 'A3', 'D4', 'F4'], .85), (1308, ['D3', 'A3', 'E4', 'A4'], .6), (1344, ['Bb2', 'F3', 'D4', 'F4'], .8), (1392, ['C3', 'G3', 'E4', 'G4'], .8)): add('music', f, choir(nn, d, 1.0, .04, .15), 1, 0, .45)
-for i, f in enumerate(L['slams']): add('drums', f, boom(1.1, 1.0, 140, 34), 1, 0, .4); add('fx', f, smash(.6, .5, 60, 200, 3000), 1, 0, .3); add('fx', f, braam([['Bb1', 'Bb2'], ['D2', 'D3'], ['C2', 'C3', 'G3']][i], .8, .7, 3000), 1, 0, .2)
+for i, f in enumerate(L['slams']): add('drums', f, boom(1.1 if i % 2 == 0 else .8, 1.0, 140, 34), 1, 0, .4); add('fx', f, smash(.6, .5, 60, 200, 3000), 1, 0, .3); add('fx', f, metal(.4, .7, 170 + 25 * i, .9), 1, .3 * (-1) ** i, .4); add('fx', f - 12, whoosh(.2, .3, 200, 4000, .95, (-1) ** i), 1); add('fx', f, braam([['Bb1', 'Bb2'], ['Bb1', 'F2'], ['D2', 'D3'], ['F2', 'F3']][i], .8, .7, 3000), 1, 0, .2)
 for i in range(10): add('dry', C['npm_test'] + i * 1.6, key(.5, .9 + .03 * i), 1, -.6 + .05 * i, .15)
 tick = ['A5', 'D6']
 for i, f in enumerate(L['first_tests']): add('dry', f, bell(hz(tick[i]), .55, 1.0), 1, (-.4, .4)[i], .5); add('dry', f, key(.9, 1.1), 1, 0, .2); add('drums', f, taiko(90, .5), 1)

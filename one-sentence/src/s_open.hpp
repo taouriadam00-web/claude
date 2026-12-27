@@ -8,7 +8,7 @@ struct Post { V3 flash = CREAM; float flashA = 0, vignette = .22f, grain = 1.7f;
 inline View& view(vector<View>& vs, Cam a, Cam b) { vs.emplace_back(); View& v = vs.back(); v.cam = a; v.cam2 = b; return v; }
 inline Cam screenShake(double t, double t0, float amp, float decay = .16f, u32 seed = 1) { Cam c = Cam::screen(); float k = amp * kick(t - t0, decay); c.p.x += k * vnoise(float(t) * .55f, seed); c.p.y += k * vnoise(float(t) * .55f, seed + 1); return c; }
 
-static const char* ERRL[5] = {"TypeError: Cannot read properties of undefined (reading 'price')", "    at cartTotal (shop/src/checkout/total.js:6:23)", "    at amountDue (shop/src/checkout/total.js:12:17)", "    at checkout (shop/src/checkout/checkout.js:10:15)", "    at async post (shop/src/api/routes.js:21:19)"};
+static const char* ERRL[5] = {"TypeError: Cannot read properties of undefined", "    at cartTotal (shop/src/checkout/total.js:6:23)", "    at amountDue (shop/src/checkout/total.js:12:17)", "    at checkout (shop/src/checkout/checkout.js:10:15)", "    at async post (shop/src/api/routes.js:21:19)"};
 
 inline void sceneBreak(SCENE) {
   if (t < T::err_floor) {
@@ -18,7 +18,7 @@ inline void sceneBreak(SCENE) {
     float cx = 154, sz = 58.33f;
     if (t < T::err_first) { float in = spring(t - T::blink_on, .09f, .22f); u.rect(cx, 498 + 42 * (1 - in), 35, 84 * in, CLAY); return; }
     if (t < T::err_ten) { double q = t - T::err_first; float s = 1 + .35f * powf(1 - clamp(float(q) / 5), 3); UI b = u; b.k = s; b.O = {cx - cx * s, -(560 - 560 * s), 0}; b.mono(cx, 560, sz, ERRL[0], RED, 1, true); float fl = kick(q, .2f); u.rect(cx + 16 * fl, 590 + 14 * fl, 35, 84 * (1 - .3f * fl), CLAY); return; }
-    int n = 1; for (int f : T::L_ten) if (t >= f) n++; for (int i = 0; i < n; i++) u.mono(cx, 118 + i * 96, sz, ERRL[i % 5], RED, i % 5 ? .78f : 1, true);
+    int n = 1; for (int f : T::L_ten) if (t >= f) n++; for (int i = 0; i < n; i++) u.mono(cx, 118 + i * 96, 52.f, ERRL[i % 5], RED, i % 5 ? .78f : 1, true);
     float fl = kick(t - last, .4f); u.rect(cx + 10 * fl, 118 + n * 96 - 62, 35, 84 * (1 - .25f * fl), CLAY); return;
   }
   if (t >= T::red_full) { if (t < T::cut_black) { Cam c = Cam::screen(); view(vs, c, c).env.bg = RED; vs.back().env.bgTop = RED; post.vignette = 0; } else { Cam c = Cam::screen(); view(vs, c, c); } return; }
@@ -74,7 +74,7 @@ inline void sceneSentence(SCENE) {
 // ------------------------------------------------------------------ section 3: one unbroken move
 static const V3 HIT = pt2w(TX + 46 * CH + CH * .5f, TY - 20);
 inline const Path& divePath() {
-  static Path p{{{480, HIT + V3{0, 1, 0}}, {486, HIT + V3{0, -40, 0}}, {510, {-12, 1130, 1147}}, {540, {-30, 520, 1140}}, {562, {-33, 105, 1122}}, {574, {-34, 20, 1085}}, {600, {-26, 12, 925}}, {624, {-39, 15, 765}}, {648, {-30, 13, 605}}, {672, {-19, 17, 445}}, {696, {-30, 14, 285}}, {708, {-26, 17, 208}}, {720, {2, 24, 158}}, {736, {92, 50, 154}}, {752, {150, 170, 150}}, {768, {168, 330, 128}}}}; return p;
+  static Path p{{{480, HIT + V3{0, 1, 0}}, {486, HIT + V3{0, -50, 0}}, {502, {-4, 1130, 1150}}, {518, {-46, 720, 1152}}, {534, {-22, 395, 1138}}, {549, {-40, 170, 1128}}, {562, {-33, 66, 1112}}, {574, {-34, 20, 1078}}, {600, {-26, 12, 925}}, {612, {-30, 34, 848}}, {625, {-33, 82, 762}}, {637, {-31, 52, 680}}, {648, {-30, 14, 605}}, {660, {-45, 8, 524}}, {674, {-13, 7, 431}}, {686, {-24, 11, 352}}, {696, {-30, 14, 285}}, {708, {-26, 17, 208}}, {720, {2, 24, 158}}, {736, {92, 50, 154}}, {752, {150, 170, 150}}, {768, {168, 330, 128}}}}; return p;
 }
 inline V3 hero3(double t) { return divePath().at(t); }
 inline Cam diveCam(double t) {
@@ -85,6 +85,7 @@ inline Cam diveCam(double t) {
   { float k = smooth(70, 330, h.y) * (t > 700); float k2 = smooth(724, 740, t); V3 side = h + mix(V3{-24, -4, 5}, V3{-20, 15, 84}, k); p = mix(p, side, k2); at = mix(at, h + V3{0, 0, 0}, k2); }
   if (t < 500) { Cam s = promptCam(480); float k = smooth(480, 500, t); V3 q = s.p; V3 thru = HIT + V3{-1.0f, PY + 59.3f - HIT.y, .6f}; float w = whip(seg(t, 480, 494), .55f, 2.2f); q = mix(s.p, thru, w); q.y = mix(s.p.y, PY - 40, inPow(seg(t, 481, 500), 1.9f)); p = mix(q, p, k * k); at = mix(q + V3{0, -40, 0}, at, k); }
   V3 f = norm(at - p); float dn = smooth(-.55f, -.95f, f.y); V3 up = norm(mix(V3{0, 1, 0}, V3{0, 0, -1}, dn)); if (f.y > .3f) up = norm(up - V3{f.x, 0, f.z} * smooth(.3f, 1, f.y)); Cam c; c.p = p; c.f = f; c.r = norm(cross(f, up)); c.u = cross(c.r, f); float fov = mix(40, 74, smooth(482, 520, t)); fov = mix(fov, 80, smooth(576, 600, t)); fov = mix(fov, 66, smooth(730, 768, t)); c.foc = .5f / tanf(fov * PI / 360);
+  { float spin = -1.25f * smooth(486, 534, t) * (1 - smooth(540, 576, t)); c.r = rotAxis(c.r, c.f, spin); c.u = cross(c.r, c.f); }
   V3 lat = divePath().vel(t + 4) - divePath().vel(t - 4); float roll = clamp(dot(lat, c.r) * -.055f, -.6f, .6f) * smooth(560, 600, t); float sh = 0; for (int g : T::L_gates) sh += kick(t - g, .16f); sh += .9f * kick(t - T::launch, .10f) + 1.1f * kick(t - T::pullout, .13f) + .10f; c.shake(.016f * sh * vnoise(t * .42f, 11), .020f * sh * vnoise(t * .42f, 12), roll + .02f * sh * vnoise(t * .35f, 13)); return c;
 }
 inline float brokenRed(int i, const Bld& b) { return b.order < 420 ? (hash1(i, 61) < .10f ? .5f : 0) : (hash1(i, 61) < .025f ? .4f : 0); }
@@ -99,11 +100,11 @@ inline void gate(View& v, Renderer& R, double t, int hitF, float z, const char* 
 }
 inline void darkCity(View& v, double t, float ink = 1) { v.env.t = t; v.env.traffic = 1; v.env.gutter = .16f; City::ground(v, hex(0x0E0D0B)); (void)ink; }
 inline void sceneDive(SCENE) {
-  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = mix(50, 1700, smooth(150, 900, alt)); v.env.fog1 = mix(820, 3400, smooth(150, 900, alt)); v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = 1.7f; darkCity(v, t);
+  View& v = view(vs, diveCam(t), diveCam(t + dt)); float alt = v.cam.p.y; v.env.fog0 = mix(50, 1700, smooth(150, 900, alt)); v.env.fog1 = mix(820, 3400, smooth(150, 900, alt)); v.env.mist = .75f * smooth(60, 300, alt); v.env.inkMul = mix(1.9f, 3.0f, smooth(80, 260, alt) * (t > 700)); if (t > 700) { float k = smooth(60, 260, alt); v.env.fog0 = mix(v.env.fog0, 420, k); v.env.fog1 = mix(v.env.fog1, 4600, k); } darkCity(v, t);
   v.env.lights.push_back({hero3(t), 62, 1.15f}); C().emit(v, [&](int i, const Bld& b) { Fx f; f.red = brokenRed(i, b); return f; }, 1e9, 230); C().dress(v, R, [&](int i, const Bld& b) { return Fx(); }, 520, true);
   static const char* names[3] = {"shop/", "src/", "checkout/"}; for (int i = 0; i < 3; i++) gate(v, R, t, T::L_gates[i], hero3(T::L_gates[i]).z, names[i], hero3(T::L_gates[i]));
   if (t < 540) { // the ceiling itself, in plates
     for (int i = -14; i < 14; i++) for (int j = -9; j < 9; j++) { float s = 5.2f; V3 c{HIT.x + (i + .5f) * s, PY - .4f, HIT.z + (j + .5f) * s}; Tile q = shatter(c, t, HIT); if (len(q.off) > 70) continue; Frame3 b; b.f = rotAxis(b.f, {1, 0, 0}, q.rx); b.u = rotAxis(b.u, {1, 0, 0}, q.rx); b.r = rotAxis(b.r, {0, 0, 1}, q.rz); b.u = cross(b.f, b.r); bool still = len(q.off) < .001f; slab(v, c + q.off, b, s * (still ? 1.001f : .985f), .6f, s * (still ? 1.001f : .985f), still ? BLACK : hex(0x2B2722), .5f, 1); }
     drawPrompt(v, t, HIT, false); }
-  Hero h; h.p = hero3(t); h.vel = divePath().vel(t); h.acc = {0, 0, 0}; h.size = mix(1.42f, 2.0f, smooth(484, 520, t)) * mix(1, 1.9f, smooth(724, 764, t)); if (t < 484) h.vel = h.vel * .4f; drawHero(v, h); float tw = mix(1.1f, 2.0f, smooth(560, 585, t)); drawTrail(v, hero3, t, 481, 30, tw, tw * 1.6f, 46, {0, 1, 0}, .3f);
+  Hero h; h.p = hero3(t); h.vel = divePath().vel(t); h.acc = {0, 0, 0}; h.size = mix(1.42f, 2.0f, smooth(484, 520, t)) * mix(1, 1.9f, smooth(724, 764, t)); if (t < 484) h.vel = h.vel * .4f; drawHero(v, h); float tw = mix(1.1f, 2.0f, smooth(560, 585, t)); drawTrail(v, hero3, t, 481, 30, tw, tw * 1.6f, 300, {0, 1, 0}, .3f, mix(6, 4, smooth(574, 600, t)), mix(44, 24, smooth(574, 600, t)), 2);
 }

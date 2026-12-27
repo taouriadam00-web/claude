@@ -12,7 +12,7 @@ int main(int argc, char** argv) {
     for (int k = 0; k < n; k++) {
       R.k = k; R.n = n; auto hal = [](int i, int b) { float f = 1, r = 0; for (i++; i; i /= b) f /= b, r += f * (i % b); return r; };
       float u = hal(k, 2) + .5f / n, w = hal(k, 3); auto tent = [](float x) { x = x - floorf(x); return x < .5f ? sqrtf(2 * x) - 1 : 1 - sqrtf(2 - 2 * x); }; R.jx = tent(u) * .75f; R.jy = tent(w) * .75f; R.ldj = hal(k, 5);
-      double sh = sp.shutter * mb; R.t = f + sh * (k + .5) / n; R.dt = sh / n; R.strs.resize(R.baseStrs); vector<View> views; views.reserve(24); post = Post(); scene(f, R.t, R.dt, views, R, post); for (auto& v : views) R.draw(v); R.accumulate();
+      double sh = sp.shutter * mb; R.t = f + sh * (k + .5) / n; R.dt = sh / n; R.strs.resize(R.baseStrs); vector<View> views; views.reserve(24); post = Post(); for (size_t i = 0; i < R.col.size(); i += 3) R.col[i] = BLACK.x, R.col[i + 1] = BLACK.y, R.col[i + 2] = BLACK.z; scene(f, R.t, R.dt, views, R, post); for (auto& v : views) R.draw(v); R.accumulate();
     }
     float inv = 1.f / n; for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
       size_t i = (size_t(y) * W + x) * 3; float vx = (x + .5f) / W - .5f, vy = (y + .5f) / H - .5f, vg = 1 - post.vignette * smooth(.30f, .95f, sqrtf(vx * vx * 1.25f + vy * vy)); float gr = (hash1(u32(i), f, 1) + hash1(u32(i), f, 2) - 1);

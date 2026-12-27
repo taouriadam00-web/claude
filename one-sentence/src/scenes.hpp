@@ -3,7 +3,7 @@
 #include "s_close.hpp"
 inline ShotSpec shotSpec(int f) {
   if (f < T::err_first) return {12, 0}; if (f < T::err_floor) return {16, .5f}; if (f < T::err_close) return {24, .6f}; if (f < T::red_full) return {32, .6f}; if (f < T::prompt) return {1, 0};
-  if (f < T::key_cut) return {16, .3f}; if (f < T::launch) return {24, .6f}; if (f < T::S_split) return {32, .6f}; if (f < T::S_found) return {24, .6f};
+  if (f < T::key_cut) return {16, .3f}; if (f < T::launch) return {24, .6f}; if (f < 498) return {72, .5f}; if (f < T::S_split) return {32, .5f}; if (f < T::S_found) return {24, .6f};
   if (f < T::S_fix) return {16, .4f}; if (f < T::shock) return {16, 0}; if (f < 1392) return {28, .6f}; if (f < 1512) return {20, .5f}; if (f < 1632) return {20, .55f}; if (f < T::file) return {24, .6f}; if (f < T::S_call) return {20, .5f}; if (f < T::black) return {16, .5f}; return {1, 0};
 }
 inline void scene(int f, SCENE) {

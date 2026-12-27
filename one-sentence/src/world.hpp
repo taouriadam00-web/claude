@@ -96,10 +96,10 @@ inline void drawHero(View& v, const Hero& h, V3 col = CLAY) {
   w *= 1 + (st - 1) * fabsf(dot(d, b.r)); hh *= 1 + (st - 1) * fabsf(dot(d, b.u)); dd *= 1 + (st - 1) * 4 * fabsf(dot(d, b.f)); slab(v, h.p - b.f * (dd * .5f - .2f * s), b, w, hh, dd, col, .74f, .88f);
 }
 // The trail is the cursor extruded along its own path; it narrows with age instead of fading.
-template <class FN> void drawTrail(View& v, FN pos, double t, double t0, float life, float w, float h, int steps, V3 up0 = {0, 1, 0}, float gap = 0) {
+template <class FN> void drawTrail(View& v, FN pos, double t, double t0, float life, float w, float h, int steps, V3 up0 = {0, 1, 0}, float gap = 0, float n0 = 3, float n1 = 15, float bias = 1) {
   V3 P0, S0, U0; bool have = false;
   for (int i = 0; i <= steps; i++) {
-    double q = t - gap - life * i / steps; if (q < t0) q = t0; V3 p = pos(q), d = norm(pos(q + .2) - pos(q - .2)); V3 s = cross(d, up0); if (len(s) < .05f) s = {1, 0, 0}; s = norm(s); V3 u = norm(cross(s, d)); float age = clamp(float((t - q) / life)); float k = powf(1 - age, .8f) * smooth(3.f, 15.f, len(p - v.cam.p)); s = s * (w * k); u = u * (h * k);
+    double q = t - gap - life * powf(float(i) / steps, bias); if (q < t0) q = t0; V3 p = pos(q), d = norm(pos(q + .2) - pos(q - .2)); V3 s = cross(d, up0); if (len(s) < .05f) s = {1, 0, 0}; s = norm(s); V3 u = norm(cross(s, d)); float age = clamp(float((t - q) / life)); float k = powf(1 - age, .8f) * smooth(n0, n1, len(p - v.cam.p)); s = s * (w * k); u = u * (h * k);
     if (have) { V3 a0 = P0 - S0 * .5f + U0 * .5f, a1 = p - s * .5f + u * .5f; float dim = mix(1, .62f, age); auto Q = [&](V3 O, V3 A1, V3 B1, float m) { Prim& r = quad(v.op, FLAT, O, A1, B1, CLAY * (m * dim)); r.two = true; }; Q(a0, S0, a1 - a0, .92f); Q(a0, a1 - a0, -U0, .7f); Q(a0 + S0, a1 - a0, -U0, .7f); Q(a0 - U0, S0, a1 - a0, .6f); }
     P0 = p; S0 = s; U0 = u; have = true; if (q <= t0) break;
   }
@@ -113,9 +113,9 @@ template <class FN> void extrude(View& v, const string& s, bool mono, V3 O, V3 X
   auto g = glyphs(s); const Sans& S = F().disp; V3 Z = cross(X, Y); float x = 0; const float* sg = A()[mono ? "mono8_segs" : "disp_segs"].f(); const int* ix = A()[mono ? "mono8_segidx" : "disp_segidx"].i();
   for (size_t i = 0; i < g.size(); i++) {
     int c = g[i]; LetterFx f = fx(int(i)); float adv = mono ? .6f : S.g[c].adv + track; if (!f.hide && c) {
-      V3 o = O + X * (x * size) + f.off; V3 fc = f.useCol ? f.col : face; Prim& p = quad(v.op, CUT, o, X, Y, fc * f.face); p.tex = c; p.lit = lit;
+      V3 o = O + X * (x * size) + f.off; V3 fc = f.useCol ? f.col : face; Prim& p = quad(v.op, CUT, o, X, Y, mix(BLACK, fc, f.face)); p.tex = c; p.lit = lit;
       if (mono) { p.atlas = 3; p.O = o + Y * (.93f * size); p.U = X * (.6f * size); p.V = Y * (-1.25f * size); } else { const Glyph& G = S.g[c]; p.atlas = 0; p.O = o + X * (G.left * size) + Y * (G.top * size); p.U = X * (G.wem * size); p.V = Y * (-G.hem * size); }
-      if (depth > 0) for (int k = 0; k < ix[c * 2 + 1]; k++) { const float* q = sg + (ix[c * 2] + k) * 4; V3 a = o + X * (q[0] * size) + Y * (q[1] * size), b = o + X * (q[2] * size) + Y * (q[3] * size); V3 n = norm(cross(b - a, Z)); float sh = .55f + .30f * n.x * .7f + .35f * dot(n, Y); Prim& r = quad(v.op, FLAT, a, b - a, Z * -depth, side * (clamp(sh, .2f, 1) * f.face)); r.two = true; r.lit = lit; }
+      if (depth > 0) for (int k = 0; k < ix[c * 2 + 1]; k++) { const float* q = sg + (ix[c * 2] + k) * 4; V3 a = o + X * (q[0] * size) + Y * (q[1] * size), b = o + X * (q[2] * size) + Y * (q[3] * size); V3 n = norm(cross(b - a, Z)); float sh = .55f + .30f * n.x * .7f + .35f * dot(n, Y); Prim& r = quad(v.op, FLAT, a, b - a, Z * -depth, mix(BLACK, side * clamp(sh, .2f, 1), f.face)); r.two = true; r.lit = lit; }
     }
     x += adv; if (!mono && i + 1 < g.size()) x += S.kern[c * S.n + g[i + 1]];
   }
